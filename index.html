@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OUTBREAK - AR Zombie Survival</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a0713">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#f3ead7;--blood:#ff2e63;--haz:#ffb000;--mint:#3be8b0;--deep:#1a0713}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{color:var(--bone);font-family:system-ui,sans-serif;overflow:hidden;background:linear-gradient(160deg,#1a0713,#3d0a1f 45%,#16240f);background-size:220% 220%;animation:sh 18s ease-in-out infinite alternate}
+@keyframes sh{to{background-position:100% 100%}}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.scr{position:absolute;inset:0;z-index:2;padding:28px 24px;display:flex;flex-direction:column;gap:12px;justify-content:center;max-width:460px;margin:auto}
+.tape{height:12px;border-radius:2px;background:repeating-linear-gradient(-45deg,var(--haz) 0 14.14px,var(--deep) 14.14px 28.28px);background-size:40px 40px;animation:tp 1.6s linear infinite}
+@keyframes tp{to{background-position:40px 0}}
+h1{font:700 70px/.95 Teko,Impact,sans-serif;letter-spacing:2px;text-shadow:3px 3px 0 var(--blood);animation:gl 5s infinite}
+@keyframes gl{0%,91%,100%{transform:none;text-shadow:3px 3px 0 var(--blood)}93%{transform:translateX(-5px) skewX(-6deg);text-shadow:-5px 0 var(--haz),5px 0 var(--mint)}96%{transform:translateX(5px);text-shadow:4px 0 var(--blood)}}
+.sub{opacity:.85;line-height:1.4}
+input,button{font:inherit;border-radius:4px;padding:13px 14px}
+input{background:#ffffff14;border:2px solid #ffffff30;color:var(--bone);outline:0}
+input:focus{border-color:var(--haz)}
+input::placeholder{color:#f3ead799}
+button{font:600 24px/1 Teko,Impact,sans-serif;letter-spacing:1px;background:var(--haz);color:var(--deep);border:0;cursor:pointer;padding:12px 14px}
+button:active{transform:scale(.96)}
+button.g{background:#0006;color:var(--bone);border:2px solid var(--bone)}
+button.r{background:var(--blood);color:#fff}
+label{font-size:14px;display:flex;gap:8px;align-items:center}
+label input{width:18px;height:18px;padding:0;accent-color:var(--haz)}
+small{opacity:.8;font-size:13px}
+#code{font:700 84px/1 Teko,Impact,sans-serif;letter-spacing:10px;color:var(--haz)}
+#game{display:none;position:absolute;inset:0;z-index:3}
+video,#c{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 30px var(--blood);opacity:0;transition:opacity .6s}
+#ice{position:absolute;inset:0;pointer-events:none;background:#dff3ff44;display:none}
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 26px;background:linear-gradient(#000d,#0000);pointer-events:none}
+#row{display:flex;justify-content:space-between;align-items:center}
+#role{font:700 34px/1 Teko,Impact,sans-serif;letter-spacing:1px}
+#mu{pointer-events:auto;font-size:15px;padding:6px 10px}
+#st2{font-size:15px;margin-top:2px}
+#bar{height:12px;background:#0009;border:1px solid #fff4;border-radius:2px;overflow:hidden;margin-top:6px}
+#hp{height:100%;width:100%;transition:width .3s}
+#msg{position:absolute;top:36%;left:0;right:0;text-align:center;font:700 34px/1.1 Teko,Impact,sans-serif;letter-spacing:1px;text-shadow:0 0 10px #000,2px 2px 0 #000;pointer-events:none;padding:0 16px}
+#btns{position:absolute;bottom:0;left:0;right:0;padding:12px 10px calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;gap:8px;flex-wrap:wrap;background:linear-gradient(#0000,#000e)}
+#btns button{flex:1;min-width:90px}
+#sm{display:none;width:100%;gap:8px}#sm button{flex:1}
+.pulse{animation:pl .7s infinite alternate}
+@keyframes pl{to{box-shadow:0 0 0 6px #ffb00066;transform:scale(1.04)}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="menu" class="scr">
+<div class="tape"></div>
+<h1>OUTBREAK</h1>
+<p class="sub">An AR zombie survival game for you and your friends. Everything happens through your camera.</p>
+<input id="nm" placeholder="Your name" maxlength="12">
+<button id="mk">Host a room</button>
+<input id="cd" placeholder="Room code from a friend" maxlength="4" style="text-transform:uppercase">
+<button id="jn" class="g">Join room</button>
+<label><input type="checkbox" id="sim"> Test mode (move with buttons instead of GPS)</label>
+<small id="mi"></small>
+<div class="tape"></div>
+</div>
+<div id="lobby" class="scr" style="display:none">
+<div class="tape"></div>
+<small>Room code. Share it with your friends.</small>
+<div id="code"></div>
+<div id="pl" class="sub"></div>
+<button id="st">Start outbreak</button>
+<small id="lw"></small>
+<div class="tape"></div>
+</div>
+<div id="game">
+<video id="v" autoplay playsinline muted></video><canvas id="c"></canvas><div id="vig"></div><div id="ice"></div>
+<div id="hud"><div id="row"><div id="role"></div><button id="mu" class="g">Sound on</button></div><div id="st2"></div><div id="bar"><div id="hp"></div></div></div>
+<div id="msg"></div>
+<div id="btns">
+<div id="sm"><button class="g" id="tl">Turn left</button><button class="g" id="fw">Walk</button><button class="g" id="tr">Turn right</button></div>
+<button id="pk">Pick up</button><button id="tg" class="r">Bite</button>
+<button id="fz">Freeze</button><button id="cs">Heal me</button><button id="co">Cure</button>
+<button id="ag">Play again</button>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=Math.PI/180,ICON={m:'🩹',a:'💉',f:'🔫',s:'🛡️'};
+let peer,cn,conns=[],host=false,sim=false,pos=null,head=0,ctr=0,tt,joined=false,muted=false,overSeen=0,AC;
+const me={id:'',name:''};
+let S={players:{},items:[],started:false,over:null,t0:0,now:Date.now()};
+
+/* ---------- sound (synthesized, no files) ---------- */
+const au=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();return AC};
+const tone=(f,t,d,ty='sine',v=.2,f2)=>{const a=au(),o=a.createOscillator(),g=a.createGain(),T=a.currentTime+t;o.type=ty;o.frequency.setValueAtTime(f,T);if(f2)o.frequency.exponentialRampToValueAtTime(f2,T+d);g.gain.setValueAtTime(v,T);g.gain.exponentialRampToValueAtTime(.001,T+d);o.connect(g).connect(a.destination);o.start(T);o.stop(T+d)};
+const noise=(t,d,v=.3,f=1000,ty='highpass')=>{const a=au(),n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0),T=a.currentTime+t;for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type=ty;fl.frequency.value=f;g.gain.setValueAtTime(v,T);g.gain.exponentialRampToValueAtTime(.001,T+d);s.connect(fl).connect(g).connect(a.destination);s.start(T)};
+const SND={
+ click:()=>tone(700,0,.05,'square',.08),
+ shoot:()=>{noise(0,.3,.5,1400);tone(1100,0,.22,'sawtooth',.25,70);tone(90,0,.15,'square',.3,40)},
+ bite:()=>{tone(110,0,.35,'sawtooth',.4,40);noise(0,.25,.45,500,'lowpass');noise(.08,.15,.3,3000)},
+ pick:()=>[520,660,880].forEach((f,i)=>tone(f,i*.07,.14,'triangle',.2)),
+ cure:()=>[392,523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.35,'sine',.18)),
+ shield:()=>tone(250,0,.3,'sine',.25,1000),
+ turn:()=>{tone(230,0,1.2,'sawtooth',.3,50);tone(115,.1,1.2,'square',.12,40);noise(0,.6,.2,300,'lowpass')},
+ siren:()=>{tone(300,0,.5,'sawtooth',.18,700);tone(700,.5,.5,'sawtooth',.18,300)},
+ beat:()=>{tone(62,0,.13,'sine',.6);tone(55,.17,.13,'sine',.5)},
+ win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.15,.4,'triangle',.22)),
+ lose:()=>[392,330,262,196].forEach((f,i)=>tone(f,i*.25,.6,'sawtooth',.2))
+};
+const snd=n=>{if(muted)return;try{au();SND[n]&&SND[n]()}catch(e){}};
+const vib=p=>navigator.vibrate&&navigator.vibrate(p);
+
+/* ---------- helpers ---------- */
+const D=(a,b)=>{const x=(b.lng-a.lng)*Math.cos(a.lat*R)*111320,y=(b.lat-a.lat)*111320;return{d:Math.hypot(x,y),b:(Math.atan2(x,y)/R+360)%360}};
+const dF=b=>((b-head+540)%360)-180;
+const setH=v=>{head=(head+dF(v)*-1*-.3+360)%360};
+const toast=m=>{$('msg').textContent=m;clearTimeout(tt);tt=setTimeout(()=>{if(!S.over)$('msg').textContent=''},2600)};
+const flash=()=>{const v=$('vig');v.style.transition='none';v.style.opacity=1;setTimeout(()=>{v.style.transition='opacity .6s';ui()},90)};
+const bc=()=>{S.now=Date.now();conns.forEach(c=>c.open&&c.send({t:'s',S}));ui()};
+const onEv=p=>{toast(p.m);if(!(p.o&&p.id!=me.id))snd(p.s);if(p.h&&p.id==me.id){flash();vib([200,80,200])}};
+const ev=(m,s,id,o,h)=>{const p={t:'e',m,s,id,o,h};onEv(p);conns.forEach(c=>c.open&&c.send(p))};
+const act=m=>host?handle(me.id,m):cn&&cn.open&&cn.send(m);
+const newP=n=>({id:'',name:n,lat:0,lng:0,ok:0,hp:100,z:0,a:0,f:0,fr:0,sh:0,tg:0});
+const perr=e=>$('mi').textContent=e.type=='peer-unavailable'?'Room not found. Check the code.':e.type=='unavailable-id'?'Code clash. Tap Host again.':'Connection error: '+e.type;
+
+/* ---------- setup ---------- */
+async function init(){
+ au();me.name=($('nm').value||'Player').replace(/[<>&"]/g,'').slice(0,12);sim=$('sim').checked;
+ try{if(typeof DeviceOrientationEvent!='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+ try{$('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){$('mi').textContent='Allow camera access. The page must be opened over HTTPS (GitHub Pages).'}
+ try{navigator.wakeLock&&await navigator.wakeLock.request('screen')}catch(e){}
+ addEventListener('deviceorientationabsolute',o=>{if(!sim&&o.alpha!=null)setH((360-o.alpha)%360)});
+ addEventListener('deviceorientation',o=>{if(!sim&&o.webkitCompassHeading!=null)setH(o.webkitCompassHeading)});
+ if(sim)pos={lat:28.6139+(Math.random()-.5)*1e-4,lng:77.209+(Math.random()-.5)*1e-4};
+ else navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude}},()=>{$('mi').textContent='Allow location access.'},{enableHighAccuracy:true});
+ setInterval(()=>pos&&act({t:'pos',lat:pos.lat,lng:pos.lng}),1000);
+ draw();beat();
+}
+$('mk').onclick=async()=>{
+ await init();const code=Math.random().toString(36).slice(2,6).toUpperCase();
+ peer=new Peer('zmb-'+code);peer.on('error',perr);
+ peer.on('open',id=>{host=true;joined=true;me.id=id;S.players[id]=Object.assign(newP(me.name),{id});
+  $('code').textContent=code;$('menu').style.display='none';$('lobby').style.display='flex';bc();setInterval(loop,1000)});
+ peer.on('connection',c=>{
+  c.on('open',()=>conns.push(c));c.on('data',m=>handle(c.peer,m));
+  c.on('close',()=>{conns=conns.filter(x=>x!=c);delete S.players[c.peer];bc()});
+ });
+};
+$('jn').onclick=async()=>{
+ const code=$('cd').value.trim().toUpperCase();if(code.length<4)return $('mi').textContent='Enter the 4-letter room code.';
+ await init();peer=new Peer();peer.on('error',perr);
+ peer.on('open',id=>{me.id=id;cn=peer.connect('zmb-'+code);
+  cn.on('open',()=>{joined=true;cn.send({t:'hi',n:me.name});$('menu').style.display='none';$('lobby').style.display='flex';$('code').textContent=code;$('st').style.display='none';$('lw').textContent='Waiting for the host to start...'});
+  cn.on('data',m=>{if(m.t=='s'){S=m.S;ui()}if(m.t=='e')onEv(m)});
+  cn.on('close',()=>{$('msg').textContent='Disconnected from host';snd('lose')});
+ });
+};
+['mk','jn','st','ag','mu'].forEach(i=>$(i).addEventListener('click',()=>snd('click')));
+$('st').onclick=()=>{
+ const ids=Object.keys(S.players);if(ids.length<2)return $('lw').textContent='You need at least 2 players.';
+ S.players[ids[Math.random()*ids.length|0]].z=1;S.started=true;S.over=null;S.t0=Date.now();S.items=[];
+ ev('Outbreak! Zombie Zero is among you','siren');bc();
+};
+$('ag').onclick=()=>{S.started=false;S.over=null;S.items=[];Object.values(S.players).forEach(p=>Object.assign(p,{z:0,hp:100,a:0,f:0,fr:0,sh:0,tg:0}));$('msg').textContent='';bc()};
+$('mu').onclick=()=>{muted=!muted;$('mu').textContent=muted?'Sound off':'Sound on'};
+
+/* ---------- host game logic ---------- */
+function handle(id,m){
+ const now=Date.now(),P=S.players[id];
+ if(m.t=='hi'){S.players[id]=Object.assign(newP(String(m.n).replace(/[<>&"]/g,'').slice(0,12)),{id});return bc()}
+ if(!P)return;
+ if(m.t=='pos'){P.lat=m.lat;P.lng=m.lng;P.ok=1;return}
+ if(!S.started||S.over)return;
+ const T=S.players[m.id];
+ if(m.t=='pick'&&!P.z){
+  const i=S.items.find(x=>x.id==m.id);if(!i||D(P,i).d>8)return;
+  S.items=S.items.filter(x=>x!=i);
+  if(i.t=='m')P.hp=Math.min(100,P.hp+40);if(i.t=='a')P.a+=2;if(i.t=='f')P.f+=3;if(i.t=='s')P.sh=now+30000;
+  ev(P.name+' found '+ICON[i.t],'pick',id,1);
+ }
+ if(m.t=='tag'&&P.z&&T&&!T.z&&P.fr<now&&now-P.tg>1500&&D(P,T).d<=4){
+  P.tg=now;if(T.sh>now)return ev('Shield blocked the bite!','shield',T.id);
+  T.hp-=40;
+  if(T.hp<=0){T.z=1;T.hp=100;T.a=0;T.f=0;ev(T.name+' has turned!','turn',T.id,0,1)}else ev(T.name+' was bitten!','bite',T.id,0,1);
+ }
+ if(m.t=='frz'&&!P.z&&P.f>0&&T&&T.z&&D(P,T).d<=16){P.f--;T.fr=now+15000;P.hp=Math.min(100,P.hp+20);ev(T.name+' is frozen!','shoot',id)}
+ if(m.t=='cure'&&!P.z&&P.a>0){
+  if(m.id==id){P.a--;P.hp=100;P.sh=now+20000;ev(P.name+' healed up','cure',id)}
+  else if(T&&T.z&&D(P,T).d<=6){P.a--;T.z=0;T.hp=60;T.fr=0;ev(T.name+' is cured!','cure',T.id)}
+ }
+ bc();
+}
+function loop(){
+ if(!S.started||S.over)return bc();
+ const L=Object.values(S.players),ok=L.filter(p=>p.ok);
+ if(ok.length&&S.items.length<10&&Math.random()<.5){
+  const p=ok[Math.random()*ok.length|0],r=8+Math.random()*27,a=Math.random()*6.28,t='mmffsa'[Math.random()*6|0];
+  S.items.push({id:++ctr,t,lat:p.lat+r*Math.cos(a)/111320,lng:p.lng+r*Math.sin(a)/(111320*Math.cos(p.lat*R))});
+ }
+ if(Date.now()-S.t0>20000){if(!L.some(p=>!p.z))S.over='z';else if(!L.some(p=>p.z))S.over='h'}
+ bc();
+}
+
+/* ---------- ui ---------- */
+function ui(){
+ if(!joined)return;const P=S.players[me.id];if(!P)return;
+ $('menu').style.display='none';$('lobby').style.display=S.started?'none':'flex';$('game').style.display=S.started?'block':'none';$('bg').style.display=S.started?'none':'block';
+ if(!S.started){$('pl').innerHTML=Object.values(S.players).map(p=>'• '+p.name).join('<br>');return}
+ const n=S.now,L=Object.values(S.players),h=L.filter(p=>!p.z).length,sec=Math.max(0,(n-S.t0)/1000|0),o=!!S.over;
+ $('role').textContent=P.z?'ZOMBIE':'HUMAN';$('role').style.color=P.z?'var(--blood)':'var(--mint)';
+ $('st2').textContent=P.name+'  |  Antidote '+P.a+'  Freeze '+P.f+(P.sh>n?'  Shield':'')+'  |  Humans '+h+'  Zombies '+(L.length-h)+'  |  '+(sec/60|0)+':'+String(sec%60).padStart(2,'0');
+ $('hp').style.width=P.hp+'%';$('hp').style.background=P.z?'var(--blood)':'var(--mint)';
+ $('ice').style.display=P.fr>n?'block':'none';
+ $('vig').style.opacity=P.z?.55:P.hp<50?(1-P.hp/50)*.9:0;
+ ['pk','fz','cs','co'].forEach(i=>$(i).style.display=P.z||o?'none':'');
+ $('tg').style.display=P.z&&!o?'':'none';$('sm').style.display=sim&&!o?'flex':'none';$('ag').style.display=o&&host?'':'none';
+ if(o){$('msg').textContent=S.over=='h'?'HUMANS SURVIVE':'THE DEAD INHERIT THE EARTH';if(!overSeen){overSeen=1;snd((S.over=='h')==!P.z?'win':'lose')}}else overSeen=0;
+}
+const near=(f,max,aim)=>Object.values(S.players).filter(o=>o.id!=me.id&&o.ok&&f(o)).map(o=>({o,...D(pos,o)})).filter(x=>x.d<=max&&(!aim||Math.abs(dF(x.b))<12)).sort((a,b)=>a.d-b.d)[0];
+$('pk').onclick=()=>{const i=S.items.map(x=>({x,...D(pos,x)})).filter(y=>y.d<=7).sort((a,b)=>a.d-b.d)[0];i?act({t:'pick',id:i.x.id}):toast('No item within 7m')};
+$('tg').onclick=()=>{const P=S.players[me.id];if(P.fr>S.now)return toast('You are frozen!');const x=near(o=>!o.z,4);x?act({t:'tag',id:x.o.id}):toast('No human within 4m')};
+$('fz').onclick=()=>{const P=S.players[me.id];if(P.f<1)return toast('No freeze ammo. Find 🔫');const x=near(o=>o.z,16,1);x?act({t:'frz',id:x.o.id}):toast('Aim the crosshair at a zombie')};
+$('cs').onclick=()=>{const P=S.players[me.id];P.a<1?toast('No antidote. Find 💉'):act({t:'cure',id:me.id})};
+$('co').onclick=()=>{const P=S.players[me.id];if(P.a<1)return toast('No antidote. Find 💉');const x=near(o=>o.z,6,1);x?act({t:'cure',id:x.o.id}):toast('Aim at a zombie within 6m')};
+$('tl').onclick=()=>head=(head+345)%360;$('tr').onclick=()=>head=(head+15)%360;
+$('fw').onclick=()=>{pos={lat:pos.lat+2*Math.cos(head*R)/111320,lng:pos.lng+2*Math.sin(head*R)/(111320*Math.cos(pos.lat*R))}};
+function beat(){
+ const P=S.players[me.id];let ms=1000;
+ if(S.started&&!S.over&&P&&!P.z&&pos){const z=near(o=>o.z&&o.fr<S.now,22);if(z){snd('beat');ms=320+z.d*35}}
+ setTimeout(beat,ms);
+}
+
+/* ---------- AR overlay ---------- */
+function draw(){
+ requestAnimationFrame(draw);
+ const c=$('c'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,P=S.players[me.id];
+ x.clearRect(0,0,W,H);if(!P||!pos||!S.started)return;
+ const E=[];let ni=99;
+ if(!P.z)S.items.forEach(i=>{E.push({e:ICON[i.t],lat:i.lat,lng:i.lng,n:''});ni=Math.min(ni,D(pos,i).d)});
+ $('pk').classList.toggle('pulse',ni<=7&&!S.over);
+ Object.values(S.players).forEach(o=>{if(o.id!=me.id&&o.ok)E.push({e:o.z?(o.fr>S.now?'🥶':'🧟'):'🧍',lat:o.lat,lng:o.lng,n:o.name,p:1,z:o.z})});
+ x.textAlign='center';
+ E.forEach(t=>{
+  const {d,b}=D(pos,t),df=dF(b);if(Math.abs(df)>40)return;
+  const sx=W/2+df/65*W,s=Math.max(30,Math.min(120,700/Math.max(d,4))),sy=H*.42,bob=t.p?0:Math.sin(Date.now()/350)*6;
+  x.shadowBlur=t.p?0:24;x.shadowColor='#ffb000';
+  if(t.p){x.strokeStyle=(t.z||P.z)?'#ff2e63':'#3be8b0';x.lineWidth=3;x.beginPath();x.arc(sx,sy,s*.7,0,6.3);x.stroke()}
+  x.font=s+'px serif';x.fillText(t.e,sx,sy+s*.35+bob);x.shadowBlur=0;
+  x.font='600 16px system-ui';x.fillStyle='#fff';x.fillText((t.n?t.n+' · ':'')+Math.round(d)+'m',sx,sy+s*.95);
+ });
+ x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(W/2-14,H*.42);x.lineTo(W/2+14,H*.42);x.moveTo(W/2,H*.42-14);x.lineTo(W/2,H*.42+14);x.stroke();
+ const rx=W-66,ry=150,rr=56,sw=Date.now()/700%6.28;
+ x.fillStyle='#000a';x.beginPath();x.arc(rx,ry,rr,0,6.3);x.fill();x.strokeStyle='#ffb00088';x.beginPath();x.arc(rx,ry,rr,0,6.3);x.stroke();
+ x.beginPath();x.moveTo(rx,ry);x.lineTo(rx+Math.sin(sw)*rr,ry-Math.cos(sw)*rr);x.stroke();
+ E.forEach(t=>{const {d,b}=D(pos,t);if(d>50)return;const a=(b-head)*R;x.fillStyle=t.p?(t.z?'#ff2e63':'#3be8b0'):'#ffb000';x.beginPath();x.arc(rx+Math.sin(a)*d*rr/50,ry-Math.cos(a)*d*rr/50,3.5,0,6.3);x.fill()});
+ x.fillStyle='#fff';x.fillRect(rx-2,ry-2,4,4);
+}
+
+/* ---------- animated menu background ---------- */
+const bg=$('bg'),bx=bg.getContext('2d');let ps=[];
+function bgInit(){bg.width=innerWidth;bg.height=innerHeight;ps=Array.from({length:80},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,r:Math.random()*2.6+.6,v:Math.random()*.7+.25,w:Math.random()*6.28,c:Math.random()<.7?'255,176,0':'255,46,99'}))}
+function bgDraw(){
+ requestAnimationFrame(bgDraw);if(S.started)return;
+ const W=bg.width,H=bg.height,t=Date.now()/4200;bx.clearRect(0,0,W,H);
+ for(let i=0;i<3;i++){const cx=W*(.5+.45*Math.sin(t+i*2.1)),cy=H*(.5+.35*Math.cos(t*.8+i*1.7)),g=bx.createRadialGradient(cx,cy,0,cx,cy,W*.7);g.addColorStop(0,i==1?'rgba(59,232,176,.10)':'rgba(255,46,99,.18)');g.addColorStop(1,'rgba(0,0,0,0)');bx.fillStyle=g;bx.fillRect(0,0,W,H)}
+ ps.forEach(p=>{p.y-=p.v;p.w+=.02;p.x+=Math.sin(p.w)*.5;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}bx.fillStyle='rgba('+p.c+','+(.35+.35*Math.sin(p.w*2))+')';bx.beginPath();bx.arc(p.x,p.y,p.r,0,6.3);bx.fill()});
+ if(Math.random()<.004){bx.fillStyle='rgba(255,46,99,.12)';bx.fillRect(0,0,W,H)}
+}
+addEventListener('resize',bgInit);bgInit();bgDraw();
+</script>
+</body>
+</html>
